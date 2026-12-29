@@ -1,0 +1,23 @@
+{
+  "name": "miams-remotion-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kilang Video TikTok Pendidikan Automatik (Remotion v4 + Edge TTS Bahasa Melayu + GitHub Actions) untuk MIAMS Cikgu MIA",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "studio": "remotion studio src/index.ts",
+    "render:demo": "python3 scripts/prepare_video.py sample/demo-bm-spm.json build/resolved-props.json public/audio && npx remotion render src/index.ts MiamsTikTokVideo out/demo.mp4 --props=./build/resolved-props.json --codec=h264 --pixel-format=yuv420p --crf=23"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/google-fonts": "^4.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "jobId": "VID-DEMO-001",
+  "tajuk": "3 Kesalahan Ejaan SPM Yang Ramai Terlepas Pandang",
+  "kategori": "BM_SPM",
+  "temaWarna": "indigo",
+  "suara": "ms-MY-OsmanNeural",
+  "kadarSuara": "+5%",
+  "jenama": "Cikgu MIA",
+  "tandaAir": "MIA",
+  "kapsyenTikTok": "Ramai calon SPM masih terlepas pandang 3 ejaan asas ini! Simpan video ini untuk ulang kaji pantas sebelum peperiksaan. #BahasaMelayuSPM #CikguMIA #TipsSPM #EjaanDBP #BelajarDiTikTok",
+  "adegan": [
+    {
+      "jenis": "HOOK",
+      "lencana": "AMARAN SPM",
+      "tajukSkrin": "3 Kesalahan Ejaan SPM Yang Ramai Terlepas Pandang!",
+      "subteks": "Satu huruf silap boleh merugikan markah karangan anda.",
+      "suaraLatar": "Hati-hati calon SPM! Tiga kesalahan ejaan ini kelihatan kecil, tetapi kerap mengurangkan markah karangan.",
+      "ikon": "⚡"
+    },
+    {
+      "jenis": "BANDING",
+      "lencana": "CONTOH 1",
+      "tajukSkrin": "Penggunaan Huruf dan Imbuhan",
+      "salah": "mensasarkan / mempastikan",
+      "betul": "menyasarkan / memastikan",
+      "suaraLatar": "Pertama, jangan tulis mensasarkan atau mempastikan. Ejaan baku mengikut Kamus Dewan ialah menyasarkan dan memastikan.",
+      "ikon": "✍️"
+    },
+    {
+      "jenis": "POIN",
+      "lencana": "INGAT 3 PERKATAAN",
+      "tajukSkrin": "Ejaan Tepat Mengikut DBP",
+      "isi": [
+        "di mana (jarakkan kata sendi)",
+        "tengah hari (dua perkataan)",
+        "kerjasama (rapatkan kata majmuk mantap)"
+      ],
+      "suaraLatar": "Kedua, hafal tiga pasangan popular ini: di mana perlu dijarakkan, tengah hari ditulis dua perkataan, dan kerjasama wajib dirapatkan.",
+      "ikon": "📌"
+    },
+    {
+      "jenis": "KUIZ",
+      "lencana": "UJI MINDA",
+      "tajukSkrin": "Ejaan manakah yang BETUL mengikut DBP?",
+      "pilihanA": "mengenal pasti",
+      "pilihanB": "mengenalpasti",
+      "jawapan": "A",
+      "suaraLatar": "Sekarang uji minda anda. Antara mengenal pasti dengan jarak atau mengenal pasti dirapatkan, mana satu yang betul? Jawapan tepat ialah A, mengenal pasti dijarakkan!",
+      "ikon": "🧠"
+    },
+    {
+      "jenis": "CTA",
+      "lencana": "ULANG KAJI PANTAS",
+      "tajukSkrin": "Simpan Video Ini Sekarang!",
+      "subteks": "Komen 'NAK' jika mahu set kuiz ejaan SPM percuma daripada Cikgu MIA.",
+      "suaraLatar": "Simpan video ini untuk rujukan sebelum peperiksaan. Komen nak jika anda mahu kuiz ejaan percuma daripada Cikgu Mia!",
+      "ikon": "🚀"
+    }
+  ]
+}

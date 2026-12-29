@@ -1,0 +1,124 @@
+name: Render MIAMS TikTok Video (Remotion)
+
+on:
+  repository_dispatch:
+    types: [render-miams-video]
+  workflow_dispatch:
+    inputs:
+      tajuk:
+        description: "Tajuk video (pilihan jika script_json diisi)"
+        required: false
+        default: "3 Kesalahan Ejaan SPM Yang Ramai Terlepas Pandang"
+      kategori:
+        description: "Kategori kandungan"
+        required: false
+        type: choice
+        options:
+          - BM_SPM
+          - SEJARAH
+          - PJPK
+          - WEB_GAME_TECH
+          - UMUM
+        default: BM_SPM
+      tema_warna:
+        description: "Tema warna video"
+        required: false
+        type: choice
+        options:
+          - indigo
+          - emerald
+          - crimson
+          - amber
+        default: indigo
+      suara:
+        description: "Suara latar Bahasa Melayu Malaysia"
+        required: false
+        type: choice
+        options:
+          - ms-MY-OsmanNeural
+          - ms-MY-YasminNeural
+        default: ms-MY-OsmanNeural
+      script_json:
+        description: "JSON skrip penuh (pilihan)"
+        required: false
+        default: ""
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python TTS dependencies
+        run: pip install --upgrade pip && pip install edge-tts mutagen requests
+
+      - name: Ensure Remotion headless browser
+        run: npx remotion browser ensure
+
+      - name: Extract video script payload
+        env:
+          INPUT_TAJUK: ${{ github.event.inputs.tajuk }}
+          INPUT_KATEGORI: ${{ github.event.inputs.kategori }}
+          INPUT_TEMA_WARNA: ${{ github.event.inputs.tema_warna }}
+          INPUT_SUARA: ${{ github.event.inputs.suara }}
+          INPUT_SCRIPT_JSON: ${{ github.event.inputs.script_json }}
+        run: python3 scripts/extract_payload.py
+
+      - name: Generate Bahasa Melayu TTS, captions & BGM
+        run: python3 scripts/prepare_video.py build/input-script.json build/resolved-props.json public/audio
+
+      - name: Render 1080x1920 MP4 video with Remotion
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts MiamsTikTokVideo out/video.mp4 \
+            --props=./build/resolved-props.json \
+            --codec=h264 \
+            --pixel-format=yuv420p \
+            --crf=23
+
+      - name: Render video thumbnail
+        run: |
+          npx remotion still src/index.ts MiamsTikTokVideo out/thumb.jpg \
+            --props=./build/resolved-props.json \
+            --frame=25
+
+      - name: Upload rendered video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: miams-video-${{ github.run_id }}
+          path: out/
+          retention-days: 14
+
+      - name: Deliver MP4 to Telegram & notify MIAMS
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MIAMS_WEBAPP_URL: ${{ secrets.MIAMS_WEBAPP_URL }}
+          MIAMS_WEBHOOK_SECRET: ${{ secrets.MIAMS_WEBHOOK_SECRET }}
+        run: python3 scripts/deliver_telegram.py
+
+      - name: Notify failure via Telegram & MIAMS
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MIAMS_WEBAPP_URL: ${{ secrets.MIAMS_WEBAPP_URL }}
+          MIAMS_WEBHOOK_SECRET: ${{ secrets.MIAMS_WEBHOOK_SECRET }}
+        run: python3 scripts/deliver_telegram.py --notify-failure

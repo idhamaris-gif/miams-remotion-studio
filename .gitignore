@@ -1,0 +1,14 @@
+node_modules/
+out/
+build/
+public/audio/
+.env
+*.mp4
+*.jpg
+*.jpeg
+*.png
+*.mp3
+*.wav
+__pycache__/
+*.pyc
+.DS_Store
