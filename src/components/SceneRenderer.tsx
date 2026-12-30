@@ -46,6 +46,138 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     config: { damping: 13, stiffness: 210 },
   });
 
+  const artSrc = scene.gambarFile
+    ? staticFile(scene.gambarFile)
+    : scene.gambarUrl || "";
+
+  const kbScale = interpolate(frame, [0, dur], [1.0, 1.09], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const kbDirection = index % 2 === 0 ? 1 : -1;
+  const kbPanX = interpolate(frame, [0, dur], [-10 * kbDirection, 10 * kbDirection], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const glossX = interpolate(frame, [0, dur], [-50, 150], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  const renderArtworkBackdrop = () => {
+    if (!artSrc || scene.jenis === "GRAFIK") return null;
+    return (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          overflow: "hidden",
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+      >
+        <Img
+          src={artSrc}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.34,
+            filter: "blur(6px) saturate(1.25)",
+            transform: `scale(${kbScale + 0.04}) translateX(${kbPanX * 0.6}px)`,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "linear-gradient(180deg, rgba(6,10,26,0.72) 0%, rgba(6,10,26,0.42) 42%, rgba(6,10,26,0.88) 100%)",
+          }}
+        />
+      </div>
+    );
+  };
+
+  const renderArtworkFrame = (height: number, radius = 32, badgeLabel?: string) => {
+    if (!artSrc) return null;
+    const artSp = spring({
+      frame: Math.max(0, frame - 4),
+      fps,
+      config: { damping: 14, stiffness: 160, mass: 0.9 },
+    });
+    return (
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          height,
+          borderRadius: radius,
+          overflow: "hidden",
+          border: `3px solid ${theme.badgeBorder}`,
+          boxShadow: `0 24px 60px rgba(0,0,0,0.52), 0 0 38px ${theme.orbA}`,
+          background: "rgba(9, 13, 28, 0.9)",
+          opacity: artSp,
+          transform: `translateY(${interpolate(artSp, [0, 1], [24, 0])}px) scale(${interpolate(artSp, [0, 1], [0.96, 1])})`,
+          flexShrink: 0,
+        }}
+      >
+        <Img
+          src={artSrc}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            transform: `scale(${kbScale}) translateX(${kbPanX}px)`,
+          }}
+        />
+        {/* Kilauan pepenjuru lembut */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "linear-gradient(115deg, transparent 36%, rgba(255,255,255,0.12) 50%, transparent 64%)",
+            transform: `translateX(${glossX}%)`,
+            pointerEvents: "none",
+          }}
+        />
+        {/* Lapisan gelap halus di bahagian bawah supaya nampak mewah */}
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 76,
+            background: "linear-gradient(180deg, transparent 0%, rgba(6,10,26,0.62) 100%)",
+            pointerEvents: "none",
+          }}
+        />
+        {badgeLabel ? (
+          <div
+            style={{
+              position: "absolute",
+              top: 16,
+              right: 16,
+              padding: "7px 16px",
+              borderRadius: 999,
+              background: "rgba(6, 10, 26, 0.78)",
+              border: `1.5px solid ${theme.badgeBorder}`,
+              color: theme.highlight,
+              fontSize: 19,
+              fontWeight: 800,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+            }}
+          >
+            {badgeLabel}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   const renderAnimatedUnderline = (width = 320, delay = 6) => {
     const strokeLen = width + 40;
     const drawOffset = interpolate(frame, [delay, delay + 20], [strokeLen, 0], {
@@ -58,7 +190,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         width={width}
         height="22"
         viewBox={`0 0 ${width} 22`}
-        style={{ display: "block", marginTop: 10, overflow: "visible" }}
+        style={{ display: "block", marginTop: 8, overflow: "visible" }}
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -80,7 +212,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     );
   };
 
-  const renderHighlighterSweep = (text: string, delay = 10) => {
+  const renderHighlighterSweep = (text: string, delay = 10, fontSize = 36) => {
     const sweepPct = interpolate(frame, [delay, delay + 18], [0, 100], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
@@ -89,14 +221,13 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
       <div
         style={{
           position: "relative",
-          padding: "24px 30px 24px 34px",
+          padding: "20px 28px 20px 32px",
           borderRadius: 24,
-          background: "rgba(9, 14, 34, 0.72)",
+          background: "rgba(9, 14, 34, 0.80)",
           border: `2px solid ${theme.cardBorder}`,
           overflow: "hidden",
         }}
       >
-        {/* Jalur neon kiri */}
         <div
           style={{
             position: "absolute",
@@ -107,7 +238,6 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             background: `linear-gradient(180deg, ${theme.highlight}, ${theme.accentSecondary})`,
           }}
         />
-        {/* Sapuan penanda (highlighter) lembut */}
         <div
           style={{
             position: "absolute",
@@ -121,9 +251,9 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           style={{
             position: "relative",
             color: "#f8fafc",
-            fontSize: 38,
+            fontSize,
             fontWeight: 700,
-            lineHeight: 1.35,
+            lineHeight: 1.32,
           }}
         >
           {text}
@@ -133,18 +263,18 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
   };
 
   const renderBadge = (extraTag?: string) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 20 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 14 }}>
       <div
         style={{
           display: "inline-flex",
           alignItems: "center",
           gap: 12,
-          padding: "11px 24px",
+          padding: "10px 22px",
           borderRadius: 999,
           background: theme.badgeBg,
           border: `2px solid ${theme.badgeBorder}`,
           color: theme.accentText,
-          fontSize: 26,
+          fontSize: 25,
           fontWeight: 800,
           letterSpacing: "0.06em",
           textTransform: "uppercase",
@@ -152,18 +282,18 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           boxShadow: `0 8px 24px ${theme.orbA}`,
         }}
       >
-        <span style={{ fontSize: 28 }}>{scene.ikon || "✨"}</span>
+        <span style={{ fontSize: 26 }}>{scene.ikon || "✨"}</span>
         <span>{scene.lencana || `BABAK ${index + 1}/${totalScenes}`}</span>
       </div>
       {extraTag ? (
         <div
           style={{
-            padding: "9px 18px",
+            padding: "8px 16px",
             borderRadius: 999,
-            background: "rgba(255,255,255,0.08)",
-            border: "1.5px solid rgba(255,255,255,0.20)",
+            background: "rgba(9, 14, 34, 0.72)",
+            border: "1.5px solid rgba(255,255,255,0.22)",
             color: theme.highlight,
-            fontSize: 21,
+            fontSize: 20,
             fontWeight: 800,
             letterSpacing: "0.05em",
             textTransform: "uppercase",
@@ -176,7 +306,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     </div>
   );
 
-  const renderTitle = (size = 74, underlineWidth = 280) => (
+  const renderTitle = (size = 70, underlineWidth = 280) => (
     <div>
       <h1
         style={{
@@ -186,7 +316,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           lineHeight: 1.1,
           letterSpacing: "-0.03em",
           color: "#ffffff",
-          textShadow: "0 10px 34px rgba(0,0,0,0.45)",
+          textShadow: "0 10px 34px rgba(0,0,0,0.55)",
           transform: `translateY(${enterY}px)`,
         }}
       >
@@ -217,13 +347,14 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           flexDirection: "column",
           justifyContent: "space-between",
           height: "100%",
-          borderRadius: 42,
-          padding: "54px 48px 46px 48px",
+          borderRadius: 40,
+          padding: artSrc ? "34px 36px 34px 36px" : "54px 48px 46px 48px",
           background: theme.cardGradient,
           border: `2.5px solid ${theme.cardBorder}`,
-          boxShadow: `0 30px 80px rgba(0,0,0,0.52), 0 0 60px ${theme.orbA}`,
+          boxShadow: `0 30px 80px rgba(0,0,0,0.56), 0 0 60px ${theme.orbA}`,
           overflow: "hidden",
           transform: `scale(${enterScale})`,
+          gap: 20,
         }}
       >
         {/* Jalur neon atas */}
@@ -235,93 +366,84 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             right: 0,
             height: 10,
             background: `linear-gradient(90deg, ${theme.accent}, ${theme.accentSecondary}, ${theme.highlight})`,
-          }}
-        />
-        {/* Kilauan bucu dalam */}
-        <div
-          style={{
-            position: "absolute",
-            top: -90,
-            right: -90,
-            width: 340,
-            height: 340,
-            borderRadius: "50%",
-            background: `radial-gradient(circle, ${theme.orbB} 0%, transparent 70%)`,
-            opacity: 0.45,
-            pointerEvents: "none",
+            zIndex: 5,
           }}
         />
 
-        {/* Bahagian atas: Medallion ikon berorbit */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ position: "relative", width: 168, height: 168, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {/* Bahagian atas: Ilustrasi AI penuh ATAU Medallion berorbit jika tiada gambar */}
+        {artSrc ? (
+          renderArtworkFrame(510, 30, "🎨 ILUSTRASI AI")
+        ) : (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ position: "relative", width: 168, height: 168, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  borderRadius: "50%",
+                  border: `2.5px dashed ${theme.accentSecondary}`,
+                  opacity: 0.55,
+                  transform: `scale(${pulseRing}) rotate(${frame * 0.7}deg)`,
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  width: 18,
+                  height: 18,
+                  borderRadius: "50%",
+                  background: theme.highlight,
+                  boxShadow: `0 0 18px ${theme.highlight}`,
+                  transform: `translate(${orbitX}px, ${orbitY}px)`,
+                }}
+              />
+              <div
+                style={{
+                  width: 142,
+                  height: 142,
+                  borderRadius: 40,
+                  background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
+                  border: "3px solid rgba(255,255,255,0.45)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 74,
+                  transform: `translateY(${iconFloat}px)`,
+                  boxShadow: `0 20px 52px ${theme.glowStrong}`,
+                }}
+              >
+                {scene.ikon || "⚡"}
+              </div>
+            </div>
+
             <div
               style={{
-                position: "absolute",
-                inset: 0,
-                borderRadius: "50%",
-                border: `2.5px dashed ${theme.accentSecondary}`,
-                opacity: 0.55,
-                transform: `scale(${pulseRing}) rotate(${frame * 0.7}deg)`,
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                width: 18,
-                height: 18,
-                borderRadius: "50%",
-                background: theme.highlight,
-                boxShadow: `0 0 18px ${theme.highlight}`,
-                transform: `translate(${orbitX}px, ${orbitY}px)`,
-              }}
-            />
-            <div
-              style={{
-                width: 142,
-                height: 142,
-                borderRadius: 40,
-                background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
-                border: `3px solid rgba(255,255,255,0.45)`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 74,
-                transform: `translateY(${iconFloat}px)`,
-                boxShadow: `0 20px 52px ${theme.glowStrong}`,
+                textAlign: "right",
+                padding: "16px 24px",
+                borderRadius: 24,
+                background: "rgba(255,255,255,0.06)",
+                border: "1.5px solid rgba(255,255,255,0.16)",
               }}
             >
-              {scene.ikon || "⚡"}
+              <div style={{ fontSize: 20, fontWeight: 700, color: theme.accentText, letterSpacing: "0.08em" }}>
+                MODUL PANTAS
+              </div>
+              <div style={{ fontSize: 40, fontWeight: 900, color: theme.highlight, marginTop: 4 }}>
+                &lt; 60 SAAT
+              </div>
             </div>
           </div>
+        )}
 
-          <div
-            style={{
-              textAlign: "right",
-              padding: "16px 24px",
-              borderRadius: 24,
-              background: "rgba(255,255,255,0.06)",
-              border: "1.5px solid rgba(255,255,255,0.16)",
-            }}
-          >
-            <div style={{ fontSize: 20, fontWeight: 700, color: theme.accentText, letterSpacing: "0.08em" }}>
-              MODUL PANTAS
-            </div>
-            <div style={{ fontSize: 40, fontWeight: 900, color: theme.highlight, marginTop: 4 }}>
-              &lt; 60 SAAT
-            </div>
-          </div>
-        </div>
-
-        {/* Bahagian tengah: Lencana, tajuk besar, garis marker & subteks */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 26, margin: "24px 0" }}>
+        {/* Bahagian tengah: Lencana, tajuk besar & subteks */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {renderBadge("FOKUS < 60 SAAT")}
-          {renderTitle(78, 340)}
-          {scene.subteks ? renderHighlighterSweep(scene.subteks, 12) : null}
+          {renderTitle(artSrc ? 68 : 78, 320)}
+          {scene.subteks ? renderHighlighterSweep(scene.subteks, 12, artSrc ? 34 : 38) : null}
         </div>
 
         {/* Baris 3-cip Bento bawah */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
           {bentoItems.map((chip, ci) => {
             const sp = spring({
               frame: Math.max(0, frame - (14 + ci * 6)),
@@ -336,18 +458,18 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 10,
-                  padding: "20px 16px",
-                  borderRadius: 22,
-                  background: "rgba(255,255,255,0.07)",
+                  padding: "18px 14px",
+                  borderRadius: 20,
+                  background: "rgba(255,255,255,0.08)",
                   border: `1.5px solid ${theme.cardBorder}`,
-                  fontSize: 28,
+                  fontSize: 26,
                   fontWeight: 800,
                   color: "#f8fafc",
                   opacity: sp,
-                  transform: `translateY(${interpolate(sp, [0, 1], [24, 0])}px)`,
+                  transform: `translateY(${interpolate(sp, [0, 1], [22, 0])}px)`,
                 }}
               >
-                <span style={{ fontSize: 30 }}>{chip.icon}</span>
+                <span style={{ fontSize: 28 }}>{chip.icon}</span>
                 <span>{chip.label}</span>
               </div>
             );
@@ -384,41 +506,43 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         style={{
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
+          justifyContent: "center",
           height: "100%",
-          gap: 18,
+          gap: artSrc ? 28 : 20,
         }}
       >
         <div>
           {renderBadge("BANDING & BEZA")}
-          {renderTitle(66, 300)}
+          {renderTitle(artSrc ? 58 : 66, 280)}
         </div>
 
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 36, flex: 1, justifyContent: "center" }}>
+        {artSrc ? renderArtworkFrame(380, 30) : null}
+
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: artSrc ? 28 : 36, justifyContent: "center", flex: artSrc ? undefined : 1 }}>
           {/* Kad SALAH */}
           <div
             style={{
               position: "relative",
-              borderRadius: 34,
-              padding: "38px 36px",
-              background: "linear-gradient(145deg, rgba(136, 19, 55, 0.72) 0%, rgba(69, 10, 20, 0.86) 100%)",
-              border: "3px solid rgba(251, 113, 133, 0.78)",
-              boxShadow: "0 22px 54px rgba(244, 63, 94, 0.24)",
+              borderRadius: 30,
+              padding: artSrc ? "26px 32px" : "38px 36px",
+              background: "linear-gradient(145deg, rgba(136, 19, 55, 0.80) 0%, rgba(69, 10, 20, 0.90) 100%)",
+              border: "3px solid rgba(251, 113, 133, 0.82)",
+              boxShadow: "0 20px 50px rgba(244, 63, 94, 0.28)",
               opacity: salahSpring,
               transform: `translateX(${interpolate(salahSpring, [0, 1], [-46, 0])}px)`,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
               <div
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 10,
-                  padding: "8px 20px",
+                  padding: "7px 18px",
                   borderRadius: 999,
-                  background: "rgba(244, 63, 94, 0.28)",
+                  background: "rgba(244, 63, 94, 0.30)",
                   border: "1.5px solid #fb7185",
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: 800,
                   color: "#fecdd3",
                   letterSpacing: "0.06em",
@@ -426,21 +550,20 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
               >
                 ❌ ELAKKAN (SALAH)
               </div>
-              <span style={{ fontSize: 42 }}>🚫</span>
+              <span style={{ fontSize: 36 }}>🚫</span>
             </div>
 
-            <div style={{ position: "relative", display: "inline-block", width: "100%" }}>
+            <div style={{ position: "relative", display: "inline-block" }}>
               <div
                 style={{
-                  fontSize: 48,
+                  fontSize: artSrc ? 42 : 48,
                   fontWeight: 800,
                   color: "#fff1f2",
-                  lineHeight: 1.28,
+                  lineHeight: 1.26,
                 }}
               >
                 {scene.salah || "-"}
               </div>
-              {/* Bar pangkah/garisan potong merah beranimasi */}
               <svg
                 width="100%"
                 height="12"
@@ -474,8 +597,8 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
               left: "50%",
               top: "50%",
               zIndex: 15,
-              width: 98,
-              height: 98,
+              width: 88,
+              height: 88,
               borderRadius: "50%",
               background: `linear-gradient(135deg, ${theme.highlight}, #fb923c)`,
               color: "#090d1f",
@@ -483,10 +606,9 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 34,
+              fontSize: 32,
               fontWeight: 900,
-              letterSpacing: "0.04em",
-              boxShadow: `0 12px 36px rgba(253, 224, 71, 0.55)`,
+              boxShadow: "0 12px 36px rgba(253, 224, 71, 0.55)",
               transform: `translate(-50%, -50%) scale(${vsSpring}) rotate(${interpolate(vsSpring, [0, 1], [-20, 0])}deg)`,
             }}
           >
@@ -497,26 +619,26 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           <div
             style={{
               position: "relative",
-              borderRadius: 34,
-              padding: "38px 36px",
-              background: "linear-gradient(145deg, rgba(6, 95, 70, 0.78) 0%, rgba(4, 47, 46, 0.90) 100%)",
-              border: "3.5px solid rgba(52, 211, 153, 0.92)",
-              boxShadow: `0 24px 60px rgba(16, 185, 129, ${betulGlow}), 0 0 32px rgba(52, 211, 153, 0.25)`,
+              borderRadius: 30,
+              padding: artSrc ? "26px 32px" : "38px 36px",
+              background: "linear-gradient(145deg, rgba(6, 95, 70, 0.84) 0%, rgba(4, 47, 46, 0.92) 100%)",
+              border: "3.5px solid rgba(52, 211, 153, 0.94)",
+              boxShadow: `0 22px 56px rgba(16, 185, 129, ${betulGlow}), 0 0 32px rgba(52, 211, 153, 0.28)`,
               opacity: betulSpring,
               transform: `translateX(${interpolate(betulSpring, [0, 1], [46, 0])}px) scale(${interpolate(betulSpring, [0, 1], [0.95, 1])})`,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
               <div
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 10,
-                  padding: "8px 20px",
+                  padding: "7px 18px",
                   borderRadius: 999,
-                  background: "rgba(16, 185, 129, 0.34)",
+                  background: "rgba(16, 185, 129, 0.36)",
                   border: "1.5px solid #6ee7b7",
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: 800,
                   color: "#d1fae5",
                   letterSpacing: "0.06em",
@@ -526,15 +648,15 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
               </div>
               <div
                 style={{
-                  width: 58,
-                  height: 58,
+                  width: 50,
+                  height: 50,
                   borderRadius: "50%",
                   background: "#10b981",
                   color: "#ffffff",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: 34,
+                  fontSize: 30,
                   fontWeight: 900,
                   boxShadow: "0 0 24px rgba(52, 211, 153, 0.65)",
                 }}
@@ -544,10 +666,10 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             </div>
             <div
               style={{
-                fontSize: 52,
+                fontSize: artSrc ? 44 : 52,
                 fontWeight: 800,
                 color: "#ecfdf5",
-                lineHeight: 1.26,
+                lineHeight: 1.24,
               }}
             >
               {scene.betul || "-"}
@@ -573,23 +695,24 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           flexDirection: "column",
           justifyContent: "center",
           height: "100%",
-          gap: 28,
+          gap: 22,
         }}
       >
         <div>
           {renderBadge(`${items.length} POIN UTAMA`)}
-          {renderTitle(66, 300)}
+          {renderTitle(artSrc ? 58 : 66, 280)}
         </div>
 
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 24, marginTop: 10 }}>
-          {/* Garisan garis masa menegak bercahaya */}
+        {artSrc ? renderArtworkFrame(350, 30) : null}
+
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: artSrc ? 18 : 24 }}>
           {items.length > 1 ? (
             <div
               style={{
                 position: "absolute",
-                left: 44,
-                top: 44,
-                bottom: 44,
+                left: 42,
+                top: 40,
+                bottom: 40,
                 width: 6,
                 borderRadius: 999,
                 background: "rgba(255,255,255,0.10)",
@@ -621,24 +744,23 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                   position: "relative",
                   display: "flex",
                   alignItems: "center",
-                  gap: 26,
-                  padding: "30px 30px 30px 24px",
-                  borderRadius: 30,
+                  gap: 24,
+                  padding: artSrc ? "22px 26px 22px 20px" : "30px 30px 30px 24px",
+                  borderRadius: 28,
                   background: theme.cardGradient,
                   border: `2px solid ${theme.cardBorder}`,
-                  boxShadow: `0 18px 44px rgba(0,0,0,0.42)`,
+                  boxShadow: "0 18px 44px rgba(0,0,0,0.45)",
                   overflow: "hidden",
                   opacity: sp,
                   transform: `translateY(${interpolate(sp, [0, 1], [34, 0])}px) scale(${interpolate(sp, [0, 1], [0.95, 1])})`,
                 }}
               >
-                {/* Jalur aksen kiri kad */}
                 <div
                   style={{
                     position: "absolute",
                     left: 0,
-                    top: 18,
-                    bottom: 18,
+                    top: 16,
+                    bottom: 16,
                     width: 6,
                     borderRadius: 999,
                     background: i % 2 === 0 ? theme.accentSecondary : theme.highlight,
@@ -646,18 +768,17 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                 />
                 <div
                   style={{
-                    width: 78,
-                    height: 78,
-                    minWidth: 78,
-                    borderRadius: 24,
+                    width: artSrc ? 68 : 78,
+                    height: artSrc ? 68 : 78,
+                    minWidth: artSrc ? 68 : 78,
+                    borderRadius: 22,
                     background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
                     color: "#ffffff",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: 32,
+                    fontSize: artSrc ? 28 : 32,
                     fontWeight: 900,
-                    letterSpacing: "-0.02em",
                     boxShadow: `0 10px 28px ${theme.glowStrong}`,
                     zIndex: 2,
                   }}
@@ -666,10 +787,10 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                 </div>
                 <div
                   style={{
-                    fontSize: 38,
+                    fontSize: artSrc ? 34 : 38,
                     fontWeight: 700,
                     color: "#f8fafc",
-                    lineHeight: 1.3,
+                    lineHeight: 1.28,
                   }}
                 >
                   {item}
@@ -756,18 +877,18 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             position: "relative",
             display: "flex",
             alignItems: "center",
-            gap: 24,
-            padding: "32px 32px",
-            borderRadius: 30,
+            gap: 22,
+            padding: artSrc ? "24px 28px" : "32px 32px",
+            borderRadius: 28,
             background: highlightCorrect
-              ? "linear-gradient(145deg, rgba(6, 95, 70, 0.90) 0%, rgba(4, 47, 46, 0.94) 100%)"
+              ? "linear-gradient(145deg, rgba(6, 95, 70, 0.92) 0%, rgba(4, 47, 46, 0.95) 100%)"
               : theme.cardGradient,
             border: highlightCorrect
               ? "4px solid #34d399"
               : `2.5px solid ${theme.cardBorder}`,
             boxShadow: highlightCorrect
               ? "0 24px 58px rgba(16, 185, 129, 0.52), 0 0 36px rgba(52, 211, 153, 0.36)"
-              : "0 16px 38px rgba(0,0,0,0.38)",
+              : "0 16px 38px rgba(0,0,0,0.42)",
             opacity: dimWrong ? 0.38 : sp,
             transform: highlightCorrect
               ? `scale(${interpolate(revealSpring, [0, 1], [1, 1.04])})`
@@ -777,16 +898,16 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           {highlightCorrect ? renderConfetti() : null}
           <div
             style={{
-              width: 78,
-              height: 78,
-              minWidth: 78,
-              borderRadius: 24,
+              width: artSrc ? 68 : 78,
+              height: artSrc ? 68 : 78,
+              minWidth: artSrc ? 68 : 78,
+              borderRadius: 22,
               background: highlightCorrect
                 ? "linear-gradient(135deg, #10b981, #34d399)"
                 : `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
               border: `2px solid ${highlightCorrect ? "#a7f3d0" : theme.badgeBorder}`,
               color: "#ffffff",
-              fontSize: 38,
+              fontSize: artSrc ? 34 : 38,
               fontWeight: 900,
               display: "flex",
               alignItems: "center",
@@ -798,7 +919,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           </div>
           <div
             style={{
-              fontSize: 42,
+              fontSize: artSrc ? 38 : 42,
               fontWeight: 800,
               color: highlightCorrect ? "#ecfdf5" : "#ffffff",
               lineHeight: 1.24,
@@ -818,48 +939,47 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           flexDirection: "column",
           justifyContent: "center",
           height: "100%",
-          gap: 26,
+          gap: 20,
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
           {renderBadge("UJI MINDA PANTAS")}
           <div
             style={{
-              marginBottom: 20,
+              marginBottom: 14,
               padding: "10px 24px",
               borderRadius: 999,
               background: revealed ? "#10b981" : theme.pillBg,
               color: revealed ? "#ffffff" : theme.pillText,
-              fontSize: 28,
+              fontSize: 27,
               fontWeight: 900,
-              letterSpacing: "0.04em",
               boxShadow: revealed
                 ? "0 0 26px rgba(16,185,129,0.55)"
-                : `0 0 26px rgba(253,224,71,0.45)`,
+                : "0 0 26px rgba(253,224,71,0.45)",
             }}
           >
             {revealed ? "JAWAPAN!" : `⏱ ${countdownSec}`}
           </div>
         </div>
 
-        {/* Bingkai soalan menonjol */}
+        {artSrc ? renderArtworkFrame(260, 28) : null}
+
         <div
           style={{
-            borderRadius: 34,
-            padding: "36px 38px",
+            borderRadius: 30,
+            padding: artSrc ? "26px 32px" : "36px 38px",
             background: theme.cardGradient,
             border: `2.5px solid ${theme.badgeBorder}`,
-            boxShadow: `0 22px 54px rgba(0,0,0,0.44), 0 0 40px ${theme.orbA}`,
+            boxShadow: `0 22px 54px rgba(0,0,0,0.46), 0 0 40px ${theme.orbA}`,
           }}
         >
-          {renderTitle(60, 260)}
+          {renderTitle(artSrc ? 52 : 60, 240)}
         </div>
 
-        {/* Bar pemasa kuiz */}
         <div
           style={{
             width: "100%",
-            height: 20,
+            height: 18,
             borderRadius: 999,
             background: "rgba(255,255,255,0.12)",
             overflow: "hidden",
@@ -879,7 +999,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           />
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {renderOption("A", scene.pilihanA || "Pilihan A", isACorrect, 8)}
           {renderOption("B", scene.pilihanB || "Pilihan B", !isACorrect, 15)}
         </div>
@@ -887,11 +1007,11 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         <div
           style={{
             textAlign: "center",
-            padding: "16px 24px",
+            padding: "14px 22px",
             borderRadius: 20,
-            background: revealed ? "rgba(6, 78, 59, 0.55)" : "rgba(255,255,255,0.06)",
-            border: revealed ? "1.5px solid #34d399" : "1.5px solid rgba(255,255,255,0.12)",
-            fontSize: 32,
+            background: revealed ? "rgba(6, 78, 59, 0.70)" : "rgba(9, 14, 34, 0.72)",
+            border: revealed ? "1.5px solid #34d399" : "1.5px solid rgba(255,255,255,0.15)",
+            fontSize: 30,
             fontWeight: 800,
             color: revealed ? "#a7f3d0" : theme.highlight,
           }}
@@ -905,11 +1025,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
   };
 
   const renderGrafik = () => {
-    const imgSrc = scene.gambarFile
-      ? staticFile(scene.gambarFile)
-      : scene.gambarUrl || "";
-
-    if (!imgSrc) {
+    if (!artSrc) {
       return scene.isi && scene.isi.length > 0 ? renderPoin() : renderHook();
     }
 
@@ -917,19 +1033,6 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
       frame: Math.max(0, frame - 4),
       fps,
       config: { damping: 14, stiffness: 150, mass: 0.9 },
-    });
-    const kbScale = interpolate(frame, [0, dur], [1.0, 1.07], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    });
-    const kbDirection = index % 2 === 0 ? 1 : -1;
-    const kbPanX = interpolate(frame, [0, dur], [-8 * kbDirection, 8 * kbDirection], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    });
-    const glossX = interpolate(frame, [0, dur], [-40, 140], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
     });
 
     return (
@@ -947,7 +1050,6 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           {scene.tajukSkrin ? renderTitle(54, 240) : null}
         </div>
 
-        {/* Bingkai tetingkap studio */}
         <div
           style={{
             borderRadius: 34,
@@ -959,7 +1061,6 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             transform: `translateY(${interpolate(cardSp, [0, 1], [34, 0])}px) scale(${interpolate(cardSp, [0, 1], [0.95, 1])})`,
           }}
         >
-          {/* Bar atas tetingkap */}
           <div
             style={{
               display: "flex",
@@ -995,7 +1096,6 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             ) : null}
           </div>
 
-          {/* Kawasan gambar 680px dengan Ken Burns & kilauan pepenjuru */}
           <div
             style={{
               position: "relative",
@@ -1009,7 +1109,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             }}
           >
             <Img
-              src={imgSrc}
+              src={artSrc}
               style={{
                 width: "100%",
                 height: "100%",
@@ -1021,7 +1121,8 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
               style={{
                 position: "absolute",
                 inset: 0,
-                background: `linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.08) 50%, transparent 65%)`,
+                background:
+                  "linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.08) 50%, transparent 65%)",
                 transform: `translateX(${glossX}%)`,
                 pointerEvents: "none",
               }}
@@ -1056,11 +1157,10 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           alignItems: "center",
           textAlign: "center",
           height: "100%",
-          gap: 30,
+          gap: 24,
         }}
       >
         {renderBadge("LANGKAH SETERUSNYA")}
-        {/* Bingkai bergradien bercahaya */}
         <div
           style={{
             width: "100%",
@@ -1074,35 +1174,40 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           <div
             style={{
               width: "100%",
-              padding: "56px 44px",
+              padding: artSrc ? "34px 36px 40px 36px" : "56px 44px",
               borderRadius: 38,
               background: theme.cardGradient,
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
+              gap: 18,
             }}
           >
-            <div
-              style={{
-                width: 146,
-                height: 146,
-                borderRadius: "50%",
-                background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 74,
-                marginBottom: 28,
-                transform: `translateY(${Math.sin(frame / 12) * 8}px)`,
-                boxShadow: `0 20px 54px ${theme.glowStrong}`,
-              }}
-            >
-              {scene.ikon || "🚀"}
-            </div>
+            {artSrc ? (
+              renderArtworkFrame(390, 28)
+            ) : (
+              <div
+                style={{
+                  width: 146,
+                  height: 146,
+                  borderRadius: "50%",
+                  background: `linear-gradient(135deg, ${theme.accent}, ${theme.accentSecondary})`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 74,
+                  marginBottom: 10,
+                  transform: `translateY(${Math.sin(frame / 12) * 8}px)`,
+                  boxShadow: `0 20px 54px ${theme.glowStrong}`,
+                }}
+              >
+                {scene.ikon || "🚀"}
+              </div>
+            )}
             <h1
               style={{
                 margin: 0,
-                fontSize: 70,
+                fontSize: artSrc ? 60 : 70,
                 fontWeight: 900,
                 lineHeight: 1.12,
                 letterSpacing: "-0.03em",
@@ -1111,14 +1216,14 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             >
               {scene.tajukSkrin}
             </h1>
-            {renderAnimatedUnderline(280, 10)}
+            {renderAnimatedUnderline(260, 10)}
             {scene.subteks ? (
               <p
                 style={{
-                  margin: "24px 0 0 0",
-                  fontSize: 36,
+                  margin: "4px 0 0 0",
+                  fontSize: artSrc ? 32 : 36,
                   fontWeight: 600,
-                  lineHeight: 1.38,
+                  lineHeight: 1.36,
                   color: "#e2e8f0",
                 }}
               >
@@ -1127,15 +1232,15 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
             ) : null}
             <div
               style={{
-                marginTop: 40,
+                marginTop: 14,
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 16,
-                padding: "24px 48px",
+                padding: "22px 46px",
                 borderRadius: 999,
                 background: `linear-gradient(90deg, ${theme.accent}, ${theme.accentSecondary})`,
                 color: "#ffffff",
-                fontSize: 36,
+                fontSize: 34,
                 fontWeight: 900,
                 transform: `scale(${pulse})`,
                 boxShadow: `0 16px 44px ${theme.glowStrong}`,
@@ -1147,7 +1252,6 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           </div>
         </div>
 
-        {/* 3 Pil tindakan TikTok */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 18, width: "100%" }}>
           {actions.map((act, ai) => {
             const sp = spring({
@@ -1163,18 +1267,18 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 12,
-                  padding: "22px 18px",
+                  padding: "20px 16px",
                   borderRadius: 24,
-                  background: "rgba(9, 14, 34, 0.80)",
+                  background: "rgba(9, 14, 34, 0.84)",
                   border: `2px solid ${theme.cardBorder}`,
-                  fontSize: 30,
+                  fontSize: 29,
                   fontWeight: 800,
                   color: "#f8fafc",
                   opacity: sp,
                   transform: `translateY(${interpolate(sp, [0, 1], [24, 0])}px)`,
                 }}
               >
-                <span style={{ fontSize: 32 }}>{act.icon}</span>
+                <span style={{ fontSize: 30 }}>{act.icon}</span>
                 <span>{act.label}</span>
               </div>
             );
@@ -1191,21 +1295,31 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
         inset: 0,
         fontFamily: FONT_FAMILY,
         opacity: sceneOpacity,
-        paddingTop: 150,
-        paddingRight: 88,
-        paddingLeft: 64,
-        paddingBottom: 375,
-        display: "flex",
-        flexDirection: "column",
         zIndex: 10,
       }}
     >
-      {scene.jenis === "HOOK" && renderHook()}
-      {scene.jenis === "BANDING" && renderBanding()}
-      {scene.jenis === "POIN" && renderPoin()}
-      {scene.jenis === "KUIZ" && renderKuiz()}
-      {scene.jenis === "GRAFIK" && renderGrafik()}
-      {scene.jenis === "CTA" && renderCta()}
+      {renderArtworkBackdrop()}
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          paddingTop: 150,
+          paddingRight: 88,
+          paddingLeft: 64,
+          paddingBottom: 375,
+          display: "flex",
+          flexDirection: "column",
+          zIndex: 10,
+        }}
+      >
+        {scene.jenis === "HOOK" && renderHook()}
+        {scene.jenis === "BANDING" && renderBanding()}
+        {scene.jenis === "POIN" && renderPoin()}
+        {scene.jenis === "KUIZ" && renderKuiz()}
+        {scene.jenis === "GRAFIK" && renderGrafik()}
+        {scene.jenis === "CTA" && renderCta()}
+      </div>
     </div>
   );
 };

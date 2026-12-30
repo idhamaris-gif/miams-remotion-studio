@@ -381,9 +381,23 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
         # Selesaikan imej grafik bagi setiap adegan jika ada gambarUrl atau sumber PDF/Imej
         scene_img_url = str(sc.get("gambarUrl") or "").strip()
         if scene_img_url:
-            dl_img, _ = download_from_url(scene_img_url, media_dir / f"scene_{idx}.png")
+            raw_dl = media_dir / f"raw_scene_{idx}.bin"
+            dl_img, _ = download_from_url(scene_img_url, raw_dl)
             if dl_img is not None:
-                sc_resolved["gambarFile"] = f"media/scene_{idx}.png"
+                try:
+                    from PIL import Image
+
+                    out_png = media_dir / f"scene_{idx}.png"
+                    with Image.open(dl_img) as pil_im:
+                        pil_im.convert("RGB").save(out_png, format="PNG")
+                    sc_resolved["gambarFile"] = f"media/scene_{idx}.png"
+                except Exception as exc_img:
+                    print(f"  [Amaran imej adegan {idx + 1} tidak sah]: {type(exc_img).__name__}", file=sys.stderr)
+                finally:
+                    try:
+                        raw_dl.unlink(missing_ok=True)
+                    except OSError:
+                        pass
         elif jenis_upper == "GRAFIK" and page_media_map:
             grafik_seq += 1
             req_page = int(sc.get("halamanPdf") or grafik_seq)

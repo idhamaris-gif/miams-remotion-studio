@@ -28,6 +28,7 @@ export interface AdeganInput {
   jawapan?: "A" | "B" | string;
   suaraLatar: string;
   ikon?: string;
+  promptGambar?: string;
   gambarUrl?: string;
   gambarFile?: string;
   halamanPdf?: number;
