@@ -38,6 +38,12 @@ export interface AdeganInput {
   gambarFile?: string;
   gambarWidth?: number;
   gambarHeight?: number;
+  videoUrl?: string;
+  videoFile?: string;
+  videoStartFrame?: number;
+  videoDurationInFrames?: number;
+  tapX?: number;
+  tapY?: number;
   halamanPdf?: number;
 }
 

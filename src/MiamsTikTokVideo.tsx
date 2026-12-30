@@ -11,8 +11,10 @@ export const MiamsTikTokVideo: React.FC<MiamsVideoProps> = (props) => {
   const theme = getTheme(props.temaWarna);
   const scenes = props.adegan || [];
 
-  // Semak sama ada semua babak mempunyai ilustrasi AI penuh skrin
-  const hasFullArt = scenes.some((s) => Boolean(s.gambarFile || s.gambarUrl));
+  // Semak sama ada babak mempunyai klip video bergerak atau ilustrasi penuh skrin
+  const hasFullArt = scenes.some((s) =>
+    Boolean(s.videoFile || s.videoUrl || s.gambarFile || s.gambarUrl)
+  );
 
   return (
     <AbsoluteFill

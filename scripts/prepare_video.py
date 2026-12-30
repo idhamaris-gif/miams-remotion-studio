@@ -92,6 +92,91 @@ def download_from_url(url: str, dest_path: Path) -> tuple[Path | None, str]:
         return None, ""
 
 
+def probe_video_duration_sec(video_path: Path) -> float:
+    """Ukur tempoh fail video MP4/MOV menggunakan ffprobe jika tersedia."""
+    try:
+        import subprocess
+
+        res = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                str(video_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        )
+        val = float((res.stdout or "").strip())
+        if val > 0.2:
+            return val
+    except Exception:
+        pass
+    return 5.0
+
+
+def is_video_file(src_path: Path, mime_hint: str) -> bool:
+    if not src_path or not src_path.exists():
+        return False
+    m = (mime_hint or "").lower()
+    if m.startswith("video/"):
+        return True
+    if src_path.suffix.lower() in {".mp4", ".mov", ".m4v", ".webm", ".mkv"}:
+        return True
+    try:
+        head = src_path.read_bytes()[:16]
+        if b"ftyp" in head or head.startswith(b"\x1a\x45\xdf\xa3"):
+            return True
+    except OSError:
+        pass
+    return False
+
+
+def ensure_mp4(src_path: Path, dest_mp4: Path) -> bool:
+    """Salin atau tukar video kepada MP4 H.264 yang serasi dengan Remotion OffthreadVideo."""
+    try:
+        if src_path.suffix.lower() == ".mp4":
+            shutil.copy2(src_path, dest_mp4)
+            return True
+        import subprocess
+
+        res = subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-i",
+                str(src_path),
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-an",
+                "-movflags",
+                "+faststart",
+                str(dest_mp4),
+            ],
+            capture_output=True,
+            timeout=120,
+            check=False,
+        )
+        if res.returncode == 0 and dest_mp4.exists() and dest_mp4.stat().st_size > 1000:
+            return True
+        shutil.copy2(src_path, dest_mp4)
+        return dest_mp4.exists()
+    except Exception:
+        try:
+            shutil.copy2(src_path, dest_mp4)
+            return dest_mp4.exists()
+        except Exception:
+            return False
+
+
 def rasterize_source_to_media(src_path: Path, mime_hint: str, media_dir: Path) -> dict[int, str]:
     """Tukar fail PDF atau imej kepada PNG dalam public/media/page_<N>.png."""
     page_map: dict[int, str] = {}
@@ -134,7 +219,7 @@ def rasterize_source_to_media(src_path: Path, mime_hint: str, media_dir: Path) -
     return page_map
 
 
-def prepare_visual_assets(data: dict, media_dir: Path) -> dict[int, str]:
+def prepare_visual_assets(data: dict, media_dir: Path) -> tuple[dict[int, str], dict | None]:
     if media_dir.exists():
         shutil.rmtree(media_dir)
     media_dir.mkdir(parents=True, exist_ok=True)
@@ -144,7 +229,7 @@ def prepare_visual_assets(data: dict, media_dir: Path) -> dict[int, str]:
     sumber_mime = str(data.get("sumberMime") or "").strip()
 
     if not sumber_tg and not sumber_pdf:
-        return {}
+        return {}, None
 
     with tempfile.TemporaryDirectory() as tmp_str:
         tmp_dir = Path(tmp_str)
@@ -161,9 +246,16 @@ def prepare_visual_assets(data: dict, media_dir: Path) -> dict[int, str]:
                 detected_mime = detected_mime or ctype
 
         if downloaded is not None:
-            return rasterize_source_to_media(downloaded, detected_mime, media_dir)
+            if is_video_file(downloaded, detected_mime):
+                out_mp4 = media_dir / "source_video.mp4"
+                if ensure_mp4(downloaded, out_mp4):
+                    dur_sec = probe_video_duration_sec(out_mp4)
+                    dur_frames = max(30, int(round(dur_sec * FPS)))
+                    print(f"  [Media Video]: Rakaman video MP4 disediakan ({dur_sec:.2f}s / {dur_frames} frames).")
+                    return {}, {"file": "media/source_video.mp4", "durationFrames": dur_frames}
+            return rasterize_source_to_media(downloaded, detected_mime, media_dir), None
 
-    return {}
+    return {}, None
 
 
 def chunk_words(words: list[tuple[str, int, int]], max_words: int = WORDS_PER_CHUNK) -> list[dict]:
@@ -328,9 +420,9 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
     audio_dir.mkdir(parents=True, exist_ok=True)
     output_props.parent.mkdir(parents=True, exist_ok=True)
 
-    # Sediakan aset grafik daripada Google Slides / PDF / Imej NotebookLM
+    # Sediakan aset grafik/video daripada Google Slides / PDF / Imej / Rakaman Skrin MP4
     media_dir = audio_dir.parent / "media"
-    page_media_map = prepare_visual_assets(data, media_dir)
+    page_media_map, source_video_info = prepare_visual_assets(data, media_dir)
 
     # Jana muzik latar
     bgm_path = audio_dir / "bgm.wav"
@@ -344,6 +436,7 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
     total_frames = 0
     tts_modes = set()
     grafik_seq = 0
+    video_cursor_frame = 0
 
     for idx, sc in enumerate(adegan_list):
         narration = str(sc.get("suaraLatar") or sc.get("tajukSkrin") or "").strip()
@@ -378,9 +471,31 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
         if jenis_upper == "KUIZ":
             sc_resolved["revealFrame"] = int(round(scene_frames * 0.56))
 
-        # Selesaikan imej grafik bagi setiap adegan jika ada gambarUrl atau sumber PDF/Imej
+        # 1. Selesaikan klip video bergerak bagi adegan (Grok Video / MP4 Drive / Rakaman Skrin Telegram)
+        scene_vid_url = str(sc.get("videoUrl") or "").strip()
+        if scene_vid_url:
+            raw_v = media_dir / f"raw_video_{idx}.bin"
+            dl_vid, dl_ctype = download_from_url(scene_vid_url, raw_v)
+            if dl_vid is not None and is_video_file(dl_vid, dl_ctype or "video/mp4"):
+                out_mp4 = media_dir / f"scene_{idx}.mp4"
+                if ensure_mp4(dl_vid, out_mp4):
+                    clip_sec = probe_video_duration_sec(out_mp4)
+                    sc_resolved["videoFile"] = f"media/scene_{idx}.mp4"
+                    sc_resolved["videoDurationInFrames"] = max(30, int(round(clip_sec * FPS)))
+            try:
+                raw_v.unlink(missing_ok=True)
+            except OSError:
+                pass
+        elif source_video_info:
+            src_dur = max(30, int(source_video_info["durationFrames"]))
+            sc_resolved["videoFile"] = source_video_info["file"]
+            sc_resolved["videoStartFrame"] = int(video_cursor_frame % src_dur)
+            sc_resolved["videoDurationInFrames"] = src_dur
+            video_cursor_frame += scene_frames
+
+        # 2. Selesaikan imej grafik bagi setiap adegan jika ada gambarUrl atau sumber PDF/Imej
         scene_img_url = str(sc.get("gambarUrl") or "").strip()
-        if scene_img_url:
+        if scene_img_url and not sc_resolved.get("videoFile"):
             raw_dl = media_dir / f"raw_scene_{idx}.bin"
             dl_img, _ = download_from_url(scene_img_url, raw_dl)
             if dl_img is not None:
@@ -402,7 +517,7 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
                         raw_dl.unlink(missing_ok=True)
                     except OSError:
                         pass
-        elif jenis_upper == "GRAFIK" and page_media_map:
+        elif jenis_upper == "GRAFIK" and page_media_map and not sc_resolved.get("videoFile"):
             grafik_seq += 1
             req_page = int(sc.get("halamanPdf") or grafik_seq)
             max_page = max(page_media_map.keys())
@@ -423,7 +538,7 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
         print(
             f"Adegan {idx + 1}/{len(adegan_list)} [{sc.get('jenis')}] "
             f"mode={mode}, dur={dur_sec:.2f}s ({scene_frames} frames), chunks={len(captions)}, "
-            f"gambar={sc_resolved.get('gambarFile') or '-'}"
+            f"video={sc_resolved.get('videoFile') or '-'}, gambar={sc_resolved.get('gambarFile') or '-'}"
         )
 
     out_data = dict(data)
