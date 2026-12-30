@@ -1,5 +1,5 @@
 import React from "react";
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { AdeganResolved } from "../types";
 import { FONT_FAMILY, type ThemePalette } from "../theme";
 
@@ -550,6 +550,119 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     );
   };
 
+  const renderGrafik = () => {
+    const imgSrc = scene.gambarFile
+      ? staticFile(scene.gambarFile)
+      : scene.gambarUrl || "";
+
+    if (!imgSrc) {
+      return scene.isi && scene.isi.length > 0 ? renderPoin() : renderHook();
+    }
+
+    const cardSp = spring({
+      frame: Math.max(0, frame - 4),
+      fps,
+      config: { damping: 14, stiffness: 150, mass: 0.9 },
+    });
+    const kbScale = interpolate(frame, [0, dur], [1.0, 1.07], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+    const kbDirection = index % 2 === 0 ? 1 : -1;
+    const kbPanX = interpolate(frame, [0, dur], [-8 * kbDirection, 8 * kbDirection], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+    const subSpring = spring({
+      frame: Math.max(0, frame - 12),
+      fps,
+      config: { damping: 14, stiffness: 160 },
+    });
+
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          height: "100%",
+          gap: 22,
+        }}
+      >
+        <div>
+          {renderBadge()}
+          {scene.tajukSkrin ? renderTitle(56) : null}
+        </div>
+
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            height: 620,
+            borderRadius: 32,
+            overflow: "hidden",
+            background: "rgba(15, 23, 42, 0.88)",
+            border: `3px solid ${theme.badgeBorder}`,
+            boxShadow: `0 24px 64px ${theme.orbA}, 0 18px 40px rgba(0, 0, 0, 0.55)`,
+            opacity: cardSp,
+            transform: `translateY(${interpolate(cardSp, [0, 1], [34, 0])}px) scale(${interpolate(cardSp, [0, 1], [0.95, 1])})`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Img
+            src={imgSrc}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              transform: `scale(${kbScale}) translateX(${kbPanX}px)`,
+            }}
+          />
+          {scene.halamanPdf ? (
+            <div
+              style={{
+                position: "absolute",
+                top: 18,
+                right: 18,
+                padding: "8px 18px",
+                borderRadius: 999,
+                background: "rgba(2, 6, 23, 0.82)",
+                border: `1.5px solid ${theme.badgeBorder}`,
+                color: theme.accentText,
+                fontSize: 22,
+                fontWeight: 800,
+                letterSpacing: "0.04em",
+              }}
+            >
+              SLAID {scene.halamanPdf}
+            </div>
+          ) : null}
+        </div>
+
+        {scene.subteks ? (
+          <div
+            style={{
+              padding: "20px 26px",
+              borderRadius: 24,
+              background: theme.cardBg,
+              border: `2px solid ${theme.cardBorder}`,
+              color: "#f1f5f9",
+              fontSize: 34,
+              fontWeight: 600,
+              lineHeight: 1.32,
+              opacity: subSpring,
+              transform: `translateY(${interpolate(subSpring, [0, 1], [22, 0])}px)`,
+            }}
+          >
+            {scene.subteks}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   return (
     <div
       style={{
@@ -570,6 +683,7 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
       {scene.jenis === "BANDING" && renderBanding()}
       {scene.jenis === "POIN" && renderPoin()}
       {scene.jenis === "KUIZ" && renderKuiz()}
+      {scene.jenis === "GRAFIK" && renderGrafik()}
       {scene.jenis === "CTA" && renderCta()}
     </div>
   );

@@ -2,6 +2,7 @@ node_modules/
 out/
 build/
 public/audio/
+public/media/
 .env
 *.mp4
 *.jpg

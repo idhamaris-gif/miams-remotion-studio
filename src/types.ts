@@ -7,7 +7,7 @@ export type KategoriVideo =
 
 export type TemaWarna = "indigo" | "emerald" | "crimson" | "amber";
 
-export type JenisAdegan = "HOOK" | "BANDING" | "POIN" | "KUIZ" | "CTA";
+export type JenisAdegan = "HOOK" | "BANDING" | "POIN" | "KUIZ" | "CTA" | "GRAFIK";
 
 export interface CaptionChunk {
   text: string;
@@ -28,6 +28,9 @@ export interface AdeganInput {
   jawapan?: "A" | "B" | string;
   suaraLatar: string;
   ikon?: string;
+  gambarUrl?: string;
+  gambarFile?: string;
+  halamanPdf?: number;
 }
 
 export interface AdeganResolved extends AdeganInput {
@@ -48,6 +51,9 @@ export interface MiamsVideoProps {
   jenama: string;
   tandaAir: string;
   kapsyenTikTok?: string;
+  sumberPdfUrl?: string;
+  sumberTgFileId?: string;
+  sumberMime?: string;
   adegan: AdeganResolved[];
   totalDurationInFrames: number;
   bgmFile?: string;

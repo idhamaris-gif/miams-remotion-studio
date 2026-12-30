@@ -38,6 +38,10 @@ on:
           - ms-MY-OsmanNeural
           - ms-MY-YasminNeural
         default: ms-MY-OsmanNeural
+      sumber_pdf_url:
+        description: "Pautan Google Slides / PDF / Imej awam (pilihan)"
+        required: false
+        default: ""
       script_json:
         description: "JSON skrip penuh (pilihan)"
         required: false
@@ -66,8 +70,8 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Install Python TTS dependencies
-        run: pip install --upgrade pip && pip install edge-tts mutagen requests
+      - name: Install Python TTS & PDF visual dependencies
+        run: pip install --upgrade pip && pip install edge-tts mutagen requests pypdfium2 pillow
 
       - name: Ensure Remotion headless browser
         run: npx remotion browser ensure
@@ -78,10 +82,13 @@ jobs:
           INPUT_KATEGORI: ${{ github.event.inputs.kategori }}
           INPUT_TEMA_WARNA: ${{ github.event.inputs.tema_warna }}
           INPUT_SUARA: ${{ github.event.inputs.suara }}
+          INPUT_SUMBER_PDF_URL: ${{ github.event.inputs.sumber_pdf_url }}
           INPUT_SCRIPT_JSON: ${{ github.event.inputs.script_json }}
         run: python3 scripts/extract_payload.py
 
-      - name: Generate Bahasa Melayu TTS, captions & BGM
+      - name: Generate Bahasa Melayu TTS, visual slides, captions & BGM
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: python3 scripts/prepare_video.py build/input-script.json build/resolved-props.json public/audio
 
       - name: Render 1080x1920 MP4 video with Remotion

@@ -81,9 +81,62 @@ def main() -> None:
         if env_script:
             payload_obj = json.loads(env_script)
 
+    sumber_pdf_url = os.environ.get("INPUT_SUMBER_PDF_URL", "").strip()
+
     if payload_obj is None:
         tajuk = os.environ.get("INPUT_TAJUK", "").strip()
-        if tajuk:
+        if sumber_pdf_url:
+            tajuk_bersih = tajuk or "Ringkasan Slaid Visual Cikgu MIA"
+            payload_obj = {
+                "jobId": f"VID-SLAID-{os.environ.get('GITHUB_RUN_ID', 'LOCAL')}",
+                "tajuk": tajuk_bersih,
+                "kategori": os.environ.get("INPUT_KATEGORI", "BM_SPM").strip() or "BM_SPM",
+                "temaWarna": os.environ.get("INPUT_TEMA_WARNA", "indigo").strip() or "indigo",
+                "suara": os.environ.get("INPUT_SUARA", "ms-MY-OsmanNeural").strip() or "ms-MY-OsmanNeural",
+                "kadarSuara": "+6%",
+                "jenama": "Cikgu MIA",
+                "tandaAir": "MIA",
+                "sumberPdfUrl": sumber_pdf_url,
+                "kapsyenTikTok": f"{tajuk_bersih} — Nota visual pantas! #CikguMIA #Pendidikan #BelajarDiTikTok",
+                "adegan": [
+                    {
+                        "jenis": "GRAFIK",
+                        "lencana": "SLAID 1",
+                        "tajukSkrin": tajuk_bersih,
+                        "subteks": "Gambaran keseluruhan topik penting.",
+                        "suaraLatar": f"Jom kita lihat ringkasan visual bagi topik {tajuk_bersih}.",
+                        "halamanPdf": 1,
+                        "ikon": "📽️",
+                    },
+                    {
+                        "jenis": "GRAFIK",
+                        "lencana": "SLAID 2",
+                        "tajukSkrin": "Konsep & Isi Utama",
+                        "subteks": "Fahami poin teras daripada slaid.",
+                        "suaraLatar": "Perhatikan isi utama pada paparan ini supaya mudah diingat ketika ulang kaji.",
+                        "halamanPdf": 2,
+                        "ikon": "✨",
+                    },
+                    {
+                        "jenis": "GRAFIK",
+                        "lencana": "SLAID 3",
+                        "tajukSkrin": "Huraian & Contoh",
+                        "subteks": "Aplikasi pantas dalam pembelajaran.",
+                        "suaraLatar": "Seterusnya, lihat contoh dan huraian ringkas yang membantu pemahaman lebih mendalam.",
+                        "halamanPdf": 3,
+                        "ikon": "📌",
+                    },
+                    {
+                        "jenis": "CTA",
+                        "lencana": "TERUSKAN USAHA",
+                        "tajukSkrin": "Simpan & Kongsi Video Ini!",
+                        "subteks": "Ikuti Cikgu MIA untuk nota visual & slaid interaktif.",
+                        "suaraLatar": "Simpan video ini untuk rujukan pantas dan kongsikan bersama rakan!",
+                        "ikon": "🚀",
+                    },
+                ],
+            }
+        elif tajuk:
             payload_obj = build_fallback_from_title(
                 tajuk=tajuk,
                 kategori=os.environ.get("INPUT_KATEGORI", "BM_SPM").strip(),
@@ -93,6 +146,9 @@ def main() -> None:
 
     if payload_obj is None:
         payload_obj = json.loads(SAMPLE_PATH.read_text(encoding="utf-8"))
+
+    if sumber_pdf_url and not payload_obj.get("sumberPdfUrl"):
+        payload_obj["sumberPdfUrl"] = sumber_pdf_url
 
     # Pastikan medan asas wujud
     payload_obj.setdefault("jobId", f"VID-{os.environ.get('GITHUB_RUN_ID', 'LOCAL')}")
