@@ -5,6 +5,7 @@ import { FONT_FAMILY, getTheme } from "./theme";
 import { DynamicBackdrop } from "./components/DynamicBackdrop";
 import { SceneRenderer } from "./components/SceneRenderer";
 import { CaptionBar } from "./components/CaptionBar";
+import { MiaWatermark } from "./components/MiaWatermark";
 
 export const MiamsTikTokVideo: React.FC<MiamsVideoProps> = (props) => {
   const theme = getTheme(props.temaWarna);
@@ -30,6 +31,9 @@ export const MiamsTikTokVideo: React.FC<MiamsVideoProps> = (props) => {
       {!hasFullArt ? (
         <DynamicBackdrop theme={theme} sceneIndex={0} kategoriLabel="" />
       ) : null}
+
+      {/* Tanda air MIA elegan di sudut kiri atas (zon selamat TikTok/Reels) */}
+      <MiaWatermark label={props.tandaAir || "MIA"} theme={theme} />
 
       {/* Jujukan adegan penuh skrin 1080x1920, suara latar & sarikata bersih */}
       <Series>

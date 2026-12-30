@@ -2,7 +2,12 @@ export type KategoriVideo =
   | "BM_SPM"
   | "SEJARAH"
   | "PJPK"
+  | "PENDIDIKAN"
   | "WEB_GAME_TECH"
+  | "TEKNOLOGI_AI"
+  | "MOTIVASI"
+  | "KEWANGAN"
+  | "GAYA_HIDUP"
   | "UMUM";
 
 export type TemaWarna = "indigo" | "emerald" | "crimson" | "amber";
