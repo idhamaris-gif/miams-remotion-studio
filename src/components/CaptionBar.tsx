@@ -23,12 +23,12 @@ export const CaptionBar: React.FC<CaptionBarProps> = ({ captions, theme }) => {
   const pop = spring({
     frame: localFrame,
     fps,
-    config: { damping: 14, stiffness: 260, mass: 0.6 },
+    config: { damping: 14, stiffness: 280, mass: 0.55 },
   });
 
-  const scale = interpolate(pop, [0, 1], [0.88, 1]);
-  const translateY = interpolate(pop, [0, 1], [10, 0]);
-  const opacity = interpolate(localFrame, [0, 3], [0.2, 1], {
+  const scale = interpolate(pop, [0, 1], [0.9, 1]);
+  const translateY = interpolate(pop, [0, 1], [12, 0]);
+  const opacity = interpolate(localFrame, [0, 3], [0.25, 1], {
     extrapolateRight: "clamp",
   });
 
@@ -43,29 +43,23 @@ export const CaptionBar: React.FC<CaptionBarProps> = ({ captions, theme }) => {
     <div
       style={{
         position: "absolute",
-        left: 56,
-        right: 88,
-        bottom: 218,
+        left: 52,
+        right: 52,
+        bottom: 138,
         display: "flex",
         justifyContent: "center",
         pointerEvents: "none",
-        zIndex: 35,
+        zIndex: 40,
       }}
     >
       <div
         style={{
           fontFamily: FONT_FAMILY,
-          background: "rgba(6, 10, 26, 0.88)",
-          border: `2.5px solid ${theme.badgeBorder}`,
-          borderRadius: 28,
-          padding: "16px 26px",
-          boxShadow: `0 20px 50px rgba(0, 0, 0, 0.62), 0 0 28px ${theme.orbA}`,
-          backdropFilter: "blur(12px)",
           transform: `translateY(${translateY}px) scale(${scale})`,
           opacity,
           maxWidth: "100%",
           textAlign: "center",
-          lineHeight: 1.38,
+          lineHeight: 1.28,
         }}
       >
         {words.map((word, idx) => {
@@ -75,19 +69,19 @@ export const CaptionBar: React.FC<CaptionBarProps> = ({ captions, theme }) => {
               key={`${active.startFrame}-${idx}`}
               style={{
                 display: "inline-block",
-                margin: "2px 6px",
-                padding: isCurrent ? "4px 14px" : "4px 6px",
-                borderRadius: 14,
-                fontSize: 44,
-                fontWeight: 800,
-                letterSpacing: "-0.02em",
-                background: isCurrent ? theme.pillBg : "transparent",
-                color: isCurrent ? theme.pillText : "#ffffff",
-                transform: isCurrent ? "scale(1.06)" : "scale(1)",
-                boxShadow: isCurrent ? `0 8px 24px ${theme.orbA}` : "none",
+                margin: "0 10px",
+                fontSize: isCurrent ? 58 : 52,
+                fontWeight: 900,
+                letterSpacing: "-0.025em",
+                color: isCurrent ? theme.highlight : "#ffffff",
+                WebkitTextStroke: isCurrent
+                  ? "3px rgba(6, 10, 26, 0.96)"
+                  : "2.5px rgba(6, 10, 26, 0.92)",
+                paintOrder: "stroke fill",
                 textShadow: isCurrent
-                  ? "none"
-                  : "0 3px 12px rgba(0, 0, 0, 0.65)",
+                  ? "0 6px 26px rgba(0, 0, 0, 0.92), 0 0 22px rgba(253, 224, 71, 0.50)"
+                  : "0 5px 22px rgba(0, 0, 0, 0.95)",
+                transform: isCurrent ? "translateY(-4px) scale(1.06)" : "scale(1)",
               }}
             >
               {word}
