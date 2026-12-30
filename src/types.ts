@@ -36,6 +36,8 @@ export interface AdeganInput {
   promptGambar?: string;
   gambarUrl?: string;
   gambarFile?: string;
+  gambarWidth?: number;
+  gambarHeight?: number;
   halamanPdf?: number;
 }
 

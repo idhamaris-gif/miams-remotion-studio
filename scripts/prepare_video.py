@@ -389,8 +389,12 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
 
                     out_png = media_dir / f"scene_{idx}.png"
                     with Image.open(dl_img) as pil_im:
-                        pil_im.convert("RGB").save(out_png, format="PNG")
+                        rgb_im = pil_im.convert("RGB")
+                        w_im, h_im = rgb_im.size
+                        rgb_im.save(out_png, format="PNG")
                     sc_resolved["gambarFile"] = f"media/scene_{idx}.png"
+                    sc_resolved["gambarWidth"] = w_im
+                    sc_resolved["gambarHeight"] = h_im
                 except Exception as exc_img:
                     print(f"  [Amaran imej adegan {idx + 1} tidak sah]: {type(exc_img).__name__}", file=sys.stderr)
                 finally:
@@ -406,6 +410,13 @@ async def process(input_json: Path, output_props: Path, audio_dir: Path) -> None
             if mapped_page in page_media_map:
                 sc_resolved["gambarFile"] = page_media_map[mapped_page]
                 sc_resolved["halamanPdf"] = mapped_page
+                try:
+                    from PIL import Image
+
+                    with Image.open(audio_dir.parent / page_media_map[mapped_page]) as p_im:
+                        sc_resolved["gambarWidth"], sc_resolved["gambarHeight"] = p_im.size
+                except Exception:
+                    pass
 
         resolved_scenes.append(sc_resolved)
         total_frames += scene_frames

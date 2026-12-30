@@ -588,80 +588,167 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
     );
   };
 
-  // 5. GRAFIK — Paparan penuh slaid Google Slides / PDF NotebookLM supaya teks slaid tajam dibaca
+  // 5. GRAFIK — Gambar potret/tangkap layar penuh skrin (edge-to-edge) atau slaid landskap lebar tanpa kotak kosong
   const renderGrafik = () => {
     if (!artSrc) {
       return scene.isi && scene.isi.length > 0 ? renderPoin() : renderHook();
     }
+
+    const isLandscape = Boolean(
+      scene.gambarWidth && scene.gambarHeight && scene.gambarWidth > scene.gambarHeight * 1.08
+    );
+
+    if (!isLandscape) {
+      // POTRET (Tangkap layar telefon / infografik menegak): Penuh skrin 1080x1920!
+      const portraitZoom = interpolate(frame, [0, dur], [1.0, 1.045], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+      const portraitPanY = interpolate(frame, [0, dur], [0, -14], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      });
+      return (
+        <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
+          <Img
+            src={artSrc}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "50% 45%",
+              transform: `scale(${portraitZoom}) translateY(${portraitPanY}px)`,
+            }}
+          />
+          {/* Kecerunan gelap halus hanya di zon bawah untuk tajuk & sarikata supaya 80% skrin aplikasi tajam 100% */}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(180deg, rgba(6,10,24,0.18) 0%, rgba(6,10,24,0.0) 14%, rgba(6,10,24,0.0) 64%, rgba(6,10,24,0.78) 82%, rgba(4,7,18,0.96) 100%)",
+              pointerEvents: "none",
+            }}
+          />
+          <div
+            style={{
+              position: "relative",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "flex-end",
+              alignItems: "center",
+              textAlign: "center",
+              height: "100%",
+              paddingBottom: 275,
+              paddingLeft: 52,
+              paddingRight: 52,
+              gap: 10,
+              zIndex: 10,
+            }}
+          >
+            {scene.tajukSkrin ? (
+              <div
+                style={{
+                  display: "inline-flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  padding: "16px 32px",
+                  borderRadius: 28,
+                  background: "rgba(6, 10, 26, 0.72)",
+                  backdropFilter: "blur(12px)",
+                  border: "1.5px solid rgba(255,255,255,0.22)",
+                  boxShadow: "0 16px 44px rgba(0,0,0,0.52)",
+                  transform: `translateY(${enterY}px)`,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 44,
+                    fontWeight: 900,
+                    lineHeight: 1.14,
+                    letterSpacing: "-0.02em",
+                    color: "#ffffff",
+                  }}
+                >
+                  {scene.tajukSkrin}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      );
+    }
+
+    // LANDSKAP (Google Slides 16:9 / PDF mendatar): Latar kabur penuh + kad slaid lebar tajam
     const cardSp = spring({
       frame: Math.max(0, frame - 4),
       fps,
       config: { damping: 14, stiffness: 150, mass: 0.9 },
     });
     return (
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          height: "100%",
-          paddingTop: 120,
-          paddingBottom: 280,
-          paddingLeft: 48,
-          paddingRight: 48,
-          gap: 24,
-        }}
-      >
-        <div>
-          {renderTag(scene.halamanPdf ? `SLAID ${scene.halamanPdf}` : "SLAID")}
-          {scene.tajukSkrin ? renderHeadline(54, 220, false) : null}
-        </div>
+      <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
+        <Img
+          src={artSrc}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            filter: "blur(22px) brightness(0.45) saturate(1.2)",
+            transform: `scale(${kbScale + 0.08})`,
+          }}
+        />
         <div
           style={{
-            width: "100%",
-            height: 760,
-            borderRadius: 30,
-            overflow: "hidden",
-            border: `3px solid ${theme.badgeBorder}`,
-            boxShadow: "0 28px 72px rgba(0,0,0,0.56)",
-            background: "rgba(9, 13, 28, 0.95)",
-            opacity: cardSp,
-            transform: `scale(${interpolate(cardSp, [0, 1], [0.95, 1])})`,
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            height: "100%",
+            paddingTop: 140,
+            paddingBottom: 260,
+            paddingLeft: 32,
+            paddingRight: 32,
+            gap: 24,
+            zIndex: 10,
           }}
         >
-          <Img
-            src={artSrc}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
-              transform: `scale(${kbScale}) translateX(${kbPanX * 0.5}px)`,
-            }}
-          />
-        </div>
-        {scene.subteks ? (
+          <div style={{ paddingLeft: 16, paddingRight: 16 }}>
+            {scene.tajukSkrin ? renderHeadline(56, 220, false) : null}
+          </div>
           <div
             style={{
-              padding: "18px 26px",
-              borderRadius: 22,
-              background: "rgba(9, 14, 34, 0.80)",
-              border: `2px solid ${theme.cardBorder}`,
-              color: "#f8fafc",
-              fontSize: 34,
-              fontWeight: 700,
-              lineHeight: 1.32,
+              width: "100%",
+              height: 620,
+              borderRadius: 28,
+              overflow: "hidden",
+              border: `2.5px solid ${theme.badgeBorder}`,
+              boxShadow: "0 28px 72px rgba(0,0,0,0.62)",
+              background: "#090d1c",
+              opacity: cardSp,
+              transform: `scale(${interpolate(cardSp, [0, 1], [0.95, 1])})`,
             }}
           >
-            {scene.subteks}
+            <Img
+              src={artSrc}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                transform: `scale(${kbScale}) translateX(${kbPanX * 0.4}px)`,
+              }}
+            />
           </div>
-        ) : null}
+        </div>
       </div>
     );
   };
 
-  // 6. CTA — Ilustrasi roket penuh skrin, butang seruan tindakan neon terapung bersih di bawah
+  // 6. CTA / PENUTUP ELEGAN — Tanpa butang klise "Simpan & Kongsi" / "Pautan di Bio"
   const renderCta = () => {
-    const pulse = 1 + Math.sin(frame / 10) * 0.04;
     const subSp = spring({
       frame: Math.max(0, frame - 8),
       fps,
@@ -676,52 +763,37 @@ export const SceneRenderer: React.FC<SceneRendererProps> = ({
           alignItems: "center",
           textAlign: "center",
           height: "100%",
-          paddingBottom: 295,
+          paddingBottom: 300,
           paddingLeft: 56,
           paddingRight: 56,
-          gap: 20,
+          gap: 18,
         }}
       >
         <div style={{ display: "flex", justifyContent: "center" }}>
-          {renderTag()}
+          {renderTag(scene.lencana || "RUMUSAN")}
         </div>
-        {renderHeadline(78, 280, true)}
+        {renderHeadline(74, 280, true)}
         {scene.subteks ? (
-          <p
+          <div
             style={{
-              margin: 0,
+              marginTop: 6,
+              padding: "18px 34px",
+              borderRadius: 28,
+              background: "rgba(9, 14, 34, 0.72)",
+              backdropFilter: "blur(12px)",
+              border: "1.5px solid rgba(255,255,255,0.22)",
               fontSize: 34,
               fontWeight: 700,
-              lineHeight: 1.32,
+              lineHeight: 1.34,
               color: "#f1f5f9",
-              textShadow: "0 4px 20px rgba(0,0,0,0.85)",
-              maxWidth: 880,
+              maxWidth: 920,
               opacity: subSp,
+              transform: `translateY(${interpolate(subSp, [0, 1], [20, 0])}px)`,
             }}
           >
             {scene.subteks}
-          </p>
+          </div>
         ) : null}
-        <div
-          style={{
-            marginTop: 12,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 14,
-            padding: "24px 52px",
-            borderRadius: 999,
-            background: `linear-gradient(90deg, ${theme.accent}, ${theme.accentSecondary})`,
-            color: "#ffffff",
-            fontSize: 38,
-            fontWeight: 900,
-            transform: `scale(${pulse})`,
-            boxShadow: `0 18px 48px ${theme.glowStrong}`,
-            border: "2px solid rgba(255,255,255,0.35)",
-          }}
-        >
-          <span>Simpan &amp; Kongsi</span>
-          <span>→</span>
-        </div>
       </div>
     );
   };
