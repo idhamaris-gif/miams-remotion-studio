@@ -43,29 +43,29 @@ export const CaptionBar: React.FC<CaptionBarProps> = ({ captions, theme }) => {
     <div
       style={{
         position: "absolute",
-        left: 64,
-        right: 112,
-        bottom: 235,
+        left: 56,
+        right: 88,
+        bottom: 218,
         display: "flex",
         justifyContent: "center",
         pointerEvents: "none",
-        zIndex: 30,
+        zIndex: 35,
       }}
     >
       <div
         style={{
           fontFamily: FONT_FAMILY,
-          background: "rgba(5, 8, 20, 0.84)",
-          border: `2px solid ${theme.badgeBorder}`,
-          borderRadius: 24,
-          padding: "16px 30px",
-          boxShadow: "0 18px 42px rgba(0, 0, 0, 0.55)",
-          backdropFilter: "blur(10px)",
+          background: "rgba(6, 10, 26, 0.88)",
+          border: `2.5px solid ${theme.badgeBorder}`,
+          borderRadius: 28,
+          padding: "16px 26px",
+          boxShadow: `0 20px 50px rgba(0, 0, 0, 0.62), 0 0 28px ${theme.orbA}`,
+          backdropFilter: "blur(12px)",
           transform: `translateY(${translateY}px) scale(${scale})`,
           opacity,
           maxWidth: "100%",
           textAlign: "center",
-          lineHeight: 1.25,
+          lineHeight: 1.38,
         }}
       >
         {words.map((word, idx) => {
@@ -75,14 +75,19 @@ export const CaptionBar: React.FC<CaptionBarProps> = ({ captions, theme }) => {
               key={`${active.startFrame}-${idx}`}
               style={{
                 display: "inline-block",
-                marginRight: idx < words.length - 1 ? 12 : 0,
+                margin: "2px 6px",
+                padding: isCurrent ? "4px 14px" : "4px 6px",
+                borderRadius: 14,
                 fontSize: 44,
                 fontWeight: 800,
                 letterSpacing: "-0.02em",
-                color: isCurrent ? theme.highlight : "#ffffff",
+                background: isCurrent ? theme.pillBg : "transparent",
+                color: isCurrent ? theme.pillText : "#ffffff",
+                transform: isCurrent ? "scale(1.06)" : "scale(1)",
+                boxShadow: isCurrent ? `0 8px 24px ${theme.orbA}` : "none",
                 textShadow: isCurrent
-                  ? "0 0 18px rgba(253, 224, 71, 0.45)"
-                  : "0 2px 10px rgba(0, 0, 0, 0.5)",
+                  ? "none"
+                  : "0 3px 12px rgba(0, 0, 0, 0.65)",
               }}
             >
               {word}
